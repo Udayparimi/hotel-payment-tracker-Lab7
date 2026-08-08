@@ -1,0 +1,24 @@
+[
+  {
+    "id": "CUS5839",
+    "pin": 804971,
+    "name": "ugbg",
+    "email": "udayraghavendra4@gmail.com",
+    "phone": "9019933035",
+    "checkin": "2027-02-10",
+    "gender": "Male",
+    "room": "Suite",
+    "address": "Lakshmipur camp kallkamba Ballari karnataka 583113"
+  },
+  {
+    "id": "CUS7858",
+    "pin": 452548,
+    "name": "Uday Raghavendra",
+    "email": "udayraghavendra4@gmail.com",
+    "phone": "9019933035",
+    "checkin": "2026-11-10",
+    "gender": "Male",
+    "room": "Deluxe",
+    "address": "Lakshmipur camp kallkamba Ballari karnataka 583113"
+  }
+]
