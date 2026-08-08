@@ -1,16 +1,58 @@
-# React + Vite
+# Hotel Payment Tracker
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+A full-stack hotel management application developed using React, Node.js, Express.js, and the Node.js File System module.
 
-Currently, two official plugins are available:
+The application manages customer registrations, hotel payments, and system activity logs using JSON files and a log file for persistent data storage.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+## Features
 
-## React Compiler
+- Customer registration
+- Customer validation
+- Customer data storage using JSON files
+- Payment management
+- Add, view, update, and delete payments
+- Activity logging
+- Node.js File System operations
+- React-based user interface
+- REST API using Express.js
+- Responsive hotel management dashboard
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+## Technologies Used
 
-## Expanding the ESLint configuration
+- React.js
+- JavaScript
+- Node.js
+- Express.js
+- HTML5
+- CSS3
+- REST API
+- Node.js File System (`fs`)
+- JSON
+- Vite
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+## Project Structure
+
+```text
+hotel-payment-tracker/
+│
+├── server/
+│   ├── data/
+│   │   ├── customers.json
+│   │   ├── payments.json
+│   │   └── activity.log
+│   └── server.js
+│
+├── src/
+│   ├── ActivityLog.jsx
+│   ├── App.jsx
+│   ├── App.css
+│   ├── Payments.jsx
+│   ├── Registration.jsx
+│   ├── index.css
+│   └── main.jsx
+│
+├── .gitignore
+├── index.html
+├── package.json
+├── package-lock.json
+└── vite.config.js
