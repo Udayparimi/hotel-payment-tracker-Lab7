@@ -30,16 +30,7 @@ function Registration() {
 
 
     // =================================
-    // Generate Temporary PIN
-    // =================================
 
-    const generatePin = () => {
-
-        return Math.floor(
-            100000 + Math.random() * 900000
-        );
-
-    };
 
 
     // =================================
@@ -203,7 +194,7 @@ function Registration() {
 
             id: generateCustomerId(),
 
-            pin: generatePin(),
+
 
             name,
 

@@ -2,6 +2,11 @@ import { useEffect, useState } from "react";
 
 function Payments() {
     const [payments, setPayments] = useState([]);
+    const [term, setTerm] = useState("");
+    const matchingPayments = payments.filter(payment =>
+        [payment.customer, payment.room, payment.status].some(value =>
+            String(value ?? "").toLowerCase().includes(term.trim().toLowerCase()))
+    );
     const [form, setForm] = useState({
         customer: "",
         room: "",
@@ -229,11 +234,14 @@ function Payments() {
                         <h2>Payment Records</h2>
                     </div>
                     <span className="record-count">
-                        {payments.length} Records
+                        {matchingPayments.length} Records
                     </span>
                 </div>
 
-                <div className="table-wrapper">
+                <input type="search" aria-label="Search payments" placeholder="Guest, room or status"
+                    value={term} onChange={event => setTerm(event.target.value)} />
+                <PaymentSummary rows={matchingPayments} />
+        <div className="table-wrapper">
                     <table className="data-table">
                         <thead>
                             <tr>
@@ -246,14 +254,14 @@ function Payments() {
                         </thead>
 
                         <tbody>
-                            {payments.length === 0 ? (
+                            {matchingPayments.length === 0 ? (
                                 <tr>
                                     <td colSpan="5" className="empty-state">
                                         No payment records found
                                     </td>
                                 </tr>
                             ) : (
-                                payments.map((payment) => (
+                                matchingPayments.map((payment) => (
                                     <tr key={payment.id}>
                                         <td>{payment.customer}</td>
                                         <td>{payment.room}</td>
@@ -292,3 +300,36 @@ function Payments() {
 }
 
 export default Payments;
+function PaymentSummary({ rows }) {
+  const totals = { Paid: [0, 0], Pending: [0, 0] };
+  for (const row of rows) {
+    if (!Object.hasOwn(totals, row.status)) continue;
+    const cents = Math.round(Number(row.amount) * 100);
+    if (!Number.isSafeInteger(cents)) continue;
+    totals[row.status][0]++;
+    totals[row.status][1] += cents;
+  }
+  const currency = new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR" });
+  function download() {
+    const lines = Object.entries(totals).map(([status, [count, cents]]) =>
+      [status, count, (cents / 100).toFixed(2)].join(","));
+    const url = URL.createObjectURL(new Blob(["Status,Records,INR\r\n" + lines.join("\r\n")], { type: "text/csv" }));
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "payment-totals.csv";
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+  return (
+    <section aria-label="Filtered totals" style={{display:"flex", flexWrap:"wrap", gap:16,
+      padding:18, margin:"16px 0", borderRadius:14, background:"#163537", color:"#f3fffc", alignItems:"center"}}>
+      <span role="status">{rows.length} records · Collected {currency.format(totals.Paid[1] / 100)}
+        {" · "}Pending {currency.format(totals.Pending[1] / 100)}</span>
+      <button type="button" onClick={download} disabled={!rows.length}
+        style={{marginLeft:"auto", background:"#c5eadb", color:"#15342f", borderRadius:8,
+          padding:"9px 15px", fontWeight:600, cursor:rows.length ? "pointer" : "default"}}>
+        Download totals
+      </button>
+    </section>
+  );
+}

@@ -1,5 +1,6 @@
 import express from "express";
 import cors from "cors";
+import os from "node:os";
 import fs from "fs";
 import path from "path";
 import { fileURLToPath } from "url";
@@ -11,13 +12,57 @@ const PORT = 5000;
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
-app.use(cors());
-app.use(express.json());
+// This lab has no multi-user authorization. Only serve it on the local machine.
+app.disable("x-powered-by");
+const allowedOrigins = new Set(
+  [3000, 4173, 5173, 5500, 8000, 8080].flatMap(port =>
+    ["localhost", "127.0.0.1"].map(host => 'http://' + host + ':' + port))
+);
+app.use((req, res, next) => {
+  res.set("Cache-Control", "no-store");
+  res.set("X-Content-Type-Options", "nosniff");
+  const origin = req.get("origin");
+  if (!["localhost", "127.0.0.1"].includes(req.hostname) ||
+      (origin && !allowedOrigins.has(origin))) {
+    return res.status(403).json({ message: "Use the local development server." });
+  }
+  if (["POST", "PUT", "PATCH"].includes(req.method) && !req.is("application/json")) {
+    return res.status(415).json({ message: "Send a JSON request." });
+  }
+  next();
+});
+app.use(cors({ origin: [...allowedOrigins] }));
+app.use(express.json({ limit: "32kb" }));
+app.use((err, _req, res, _next) => {
+  res.status(err.status === 413 ? 413 : 400).json({ message: "Check JSON format and request size." });
+});
+app.use((req, res, next) => {
+  if (["POST", "PUT", "PATCH"].includes(req.method)) {
+    const body = req.body;
+    if (!body || Array.isArray(body) || Object.keys(body).length === 0 ||
+        Object.entries(body).some(([key, value]) =>
+          !/^[a-zA-Z][a-zA-Z0-9_]*$/.test(key) ||
+          (value !== null && typeof value === "object") ||
+          (typeof value === "string" && value.length > 1024))) {
+      return res.status(400).json({ message: "Invalid record fields." });
+    }
+    const allowed = req.path.startsWith("/api/customers")
+      ? ["id", "name", "room", "email", "phone", "checkin", "gender", "address"]
+      : ["customer", "room", "amount", "status"];
+    req.body = Object.fromEntries(Object.entries(body).filter(([key]) => allowed.includes(key)));
+    if (body.amount !== undefined && (!["string", "number"].includes(typeof body.amount) ||
+        !Number.isFinite(Number(body.amount)) || Number(body.amount) <= 0)) {
+      return res.status(400).json({ message: "Enter a positive amount." });
+    }
+  }
+  next();
+});
 
-console.log("MY HOTEL TRACKER SERVER IS RUNNING");
+
 
 // File paths
-const dataFolder = path.join(__dirname, "data");
+const dataFolder = process.env.HOTEL_DATA_DIR || fs.mkdtempSync(path.join(os.tmpdir(), "hotel-tracker-"));
+fs.mkdirSync(dataFolder, { recursive: true, mode: 0o700 });
 
 const customersFile = path.join(
     dataFolder,
@@ -38,6 +83,10 @@ const activityFile = path.join(
 // ========================================
 // Helper Functions
 // ========================================
+
+for (const file of [customersFile, paymentsFile, activityFile]) {
+    if (!fs.existsSync(file)) fs.writeFileSync(file, file === activityFile ? "" : "[]", { flag: "wx", mode: 0o600 });
+}
 
 const readJSON = (file) => {
 
@@ -117,7 +166,8 @@ app.post("/api/customers", (req, res) => {
         const customers =
             readJSON(customersFile);
 
-        const customer = req.body;
+        const { id, name, email, room, checkin, gender, phone, address } = req.body;
+        const customer = { id, name, email, room, checkin, gender, phone, address };
 
         customers.push(customer);
 
@@ -126,9 +176,7 @@ app.post("/api/customers", (req, res) => {
             customers
         );
 
-        addActivity(
-            `Customer ${customer.id} registered - ${customer.name}`
-        );
+        addActivity("Customer registered");
 
         res.status(201).json({
             message: "Customer registered successfully",
@@ -181,9 +229,7 @@ app.put("/api/customers/:id", (req, res) => {
             customers
         );
 
-        addActivity(
-            `Customer ${req.params.id} updated`
-        );
+        addActivity("Customer updated");
 
         res.json({
             message: "Customer updated successfully",
@@ -223,9 +269,7 @@ app.delete("/api/customers/:id", (req, res) => {
             filtered
         );
 
-        addActivity(
-            `Customer ${req.params.id} deleted`
-        );
+        addActivity("Customer deleted");
 
         res.json({
             message: "Customer deleted successfully"
@@ -291,9 +335,7 @@ app.post("/api/payments", (req, res) => {
             payments
         );
 
-        addActivity(
-            `Payment of ₹${payment.amount} added for ${payment.customer}`
-        );
+        addActivity("Payment added");
 
         res.status(201).json({
             message: "Payment added successfully",
@@ -344,9 +386,7 @@ app.put("/api/payments/:id", (req, res) => {
             payments
         );
 
-        addActivity(
-            `Payment ${req.params.id} updated`
-        );
+        addActivity("Payment updated");
 
         res.json({
             message: "Payment updated successfully",
@@ -384,9 +424,7 @@ app.delete("/api/payments/:id", (req, res) => {
             filtered
         );
 
-        addActivity(
-            `Payment ${req.params.id} deleted`
-        );
+        addActivity("Payment deleted");
 
         res.json({
             message: "Payment deleted successfully"
@@ -438,7 +476,7 @@ app.get("/api/activity", (req, res) => {
 // START SERVER
 // ========================================
 
-app.listen(PORT, () => {
+app.listen(PORT, "127.0.0.1", () => {
 
     console.log(
         `Server running on http://localhost:${PORT}`
