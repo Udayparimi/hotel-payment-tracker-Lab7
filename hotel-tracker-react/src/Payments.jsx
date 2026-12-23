@@ -1,12 +1,17 @@
 import { useEffect, useState } from "react";
 
 function Payments() {
+    const [loadState, setLoadState] = useState("loading");
     const [payments, setPayments] = useState([]);
+    const [state, setState] = useState("All");
+    const [sort, setSort] = useState("entry");
     const [term, setTerm] = useState("");
-    const matchingPayments = payments.filter(payment =>
+    const matchingPayments = payments.filter(payment => (state === "All" || state === payment.status) &&
         [payment.customer, payment.room, payment.status].some(value =>
             String(value ?? "").toLowerCase().includes(term.trim().toLowerCase()))
     );
+    if (sort === "amount") matchingPayments.sort((a,b) => Number(b.amount)-Number(a.amount));
+    if (sort === "guest") matchingPayments.sort((a,b) => String(a.customer).localeCompare(String(b.customer)));
     const [form, setForm] = useState({
         customer: "",
         room: "",
@@ -16,11 +21,15 @@ function Payments() {
     const [editingId, setEditingId] = useState(null);
 
     const loadPayments = async () => {
+        setLoadState("loading");
         try {
             const response = await fetch("http://localhost:5000/api/payments");
             const data = await response.json();
+            if (!response.ok || !Array.isArray(data)) throw new Error("Invalid records");
             setPayments(data);
+            setLoadState("ready");
         } catch (error) {
+            setLoadState("error");
             console.error("Error loading payments:", error);
         }
     };
@@ -150,11 +159,12 @@ function Payments() {
                 <div>
                     <span className="section-eyebrow">PAYMENT MANAGEMENT</span>
                     <h2>Hotel Payments</h2>
-                    <p>Manage customer payment records and transactions.</p>
+                    <p>Private local demo · Use fictional guest details.</p>
                 </div>
             </div>
 
-            <div className="card">
+            <details className="card" key={editingId || "new"} open={!!editingId}>
+                <summary>＋ {editingId ? "Edit the selected payment" : "New payment"}</summary>
                 <h2 className="card-title">
                     {editingId ? "Update Payment" : "Add Payment"}
                 </h2>
@@ -225,8 +235,7 @@ function Payments() {
                         </button>
                     )}
                 </div>
-            </div>
-
+            </details>
             <div className="table-card">
                 <div className="table-header">
                     <div>
@@ -240,7 +249,15 @@ function Payments() {
 
                 <input type="search" aria-label="Search payments" placeholder="Guest, room or status"
                     value={term} onChange={event => setTerm(event.target.value)} />
-                <PaymentSummary rows={matchingPayments} />
+                <select aria-label="Status" value={state} onChange={e => setState(e.target.value)}>
+                    <option>All</option><option>Paid</option><option>Pending</option>
+                </select>
+                <select aria-label="Order" value={sort} onChange={e => setSort(e.target.value)}>
+                    <option value="entry">Entry order</option><option value="amount">Largest first</option>
+                    <option value="guest">Guest A–Z</option>
+                </select>
+                {loadState === "error" ? <p role="alert">Payments unavailable. <button onClick={loadPayments}>Retry</button></p> :
+                  loadState === "loading" ? <p role="status">Updating payments…</p> : <PaymentSummary rows={matchingPayments} />}
         <div className="table-wrapper">
                     <table className="data-table">
                         <thead>
@@ -324,7 +341,7 @@ function PaymentSummary({ rows }) {
     <section aria-label="Filtered totals" style={{display:"flex", flexWrap:"wrap", gap:16,
       padding:18, margin:"16px 0", borderRadius:14, background:"#163537", color:"#f3fffc", alignItems:"center"}}>
       <span role="status">{rows.length} records · Collected {currency.format(totals.Paid[1] / 100)}
-        {" · "}Pending {currency.format(totals.Pending[1] / 100)}</span>
+        {" · "}Pending {currency.format(totals.Pending[1] / 100)} · Billed {currency.format((totals.Paid[1]+totals.Pending[1]) / 100)}</span>
       <button type="button" onClick={download} disabled={!rows.length}
         style={{marginLeft:"auto", background:"#c5eadb", color:"#15342f", borderRadius:8,
           padding:"9px 15px", fontWeight:600, cursor:rows.length ? "pointer" : "default"}}>

@@ -92,7 +92,12 @@ const readJSON = (file) => {
 
     const data = fs.readFileSync(file, "utf8");
 
-    return JSON.parse(data || "[]");
+    const allowed = file === customersFile
+        ? ["id", "name", "email", "room", "checkin", "gender", "phone", "address"]
+        : ["id", "customer", "room", "amount", "status"];
+    return JSON.parse(data || "[]").map(row =>
+        Object.fromEntries(Object.entries(row).filter(([key]) => allowed.includes(key)))
+    );
 };
 
 
@@ -463,7 +468,7 @@ app.get("/api/activity", (req, res) => {
             }
 
             res.json({
-                content: data
+                content: data.split("\n").filter(line => /^\[[^\]]+\] (Customer|Payment) (added|registered|updated|deleted)$/.test(line)).join("\n")
             });
 
         }

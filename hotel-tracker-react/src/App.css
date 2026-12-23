@@ -182,3 +182,20 @@
     border-right-color: var(--border);
   }
 }
+
+.payment-page {padding:clamp(12px,3vw,38px);max-width:1150px;margin:auto}
+.payment-page summary {cursor:pointer;font-weight:650;color:#e4c891;padding:10px}
+.payment-page details[open] summary {margin-bottom:12px}
+.payment-page .table-card :is(input[type=search],select) {padding:12px 14px;background:#28231f;color:#fff;border:1px solid #806e58;border-radius:8px;margin:8px 4px;max-width:94%}
+.payment-page input::placeholder {color:#c0afa0}
+.payment-page .table-card {padding:12px}
+.payment-page :focus-visible{outline:3px solid #eac37b;outline-offset:3px}
+@media(max-width:700px){
+.payment-page .data-table,.payment-page tbody{display:block;min-width:0;width:100%}
+.payment-page .data-table thead{position:absolute;clip-path:inset(100%);width:1px}
+.payment-page .data-table tr{display:grid;grid-template-columns:1fr 1fr;padding:10px}
+.payment-page .data-table td{padding:8px;white-space:normal;overflow-wrap:anywhere}
+.payment-page .data-table td:last-child{grid-column:1/-1}
+.payment-page .data-table td:nth-child(2)::before{content:"Room "}
+.payment-page .table-header{flex-wrap:wrap}
+}
