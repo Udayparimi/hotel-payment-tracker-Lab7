@@ -1,3 +1,4 @@
+const apiOrigin = import.meta.env.PROD ? "" : "http://127.0.0.1:5000";
 import { useEffect, useState } from "react";
 
 function Registration() {
@@ -42,7 +43,7 @@ function Registration() {
         try {
 
             const response = await fetch(
-                "http://localhost:5000/api/customers"
+                apiOrigin + "/api/customers"
             );
 
             const data = await response.json();
@@ -220,7 +221,7 @@ function Registration() {
         try {
 
             const response = await fetch(
-                "http://localhost:5000/api/customers",
+                apiOrigin + "/api/customers",
                 {
                     method: "POST",
 
@@ -303,7 +304,7 @@ function Registration() {
         try {
 
             const response = await fetch(
-                `http://localhost:5000/api/customers/${id}`,
+                `${apiOrigin}/api/customers/${id}`,
                 {
                     method: "DELETE"
                 }

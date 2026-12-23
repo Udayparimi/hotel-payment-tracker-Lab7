@@ -1,3 +1,4 @@
+const apiOrigin = import.meta.env.PROD ? "" : "http://127.0.0.1:5000";
 import { useEffect, useState } from "react";
 
 function ActivityLog() {
@@ -7,7 +8,7 @@ function ActivityLog() {
     const loadLogs = async () => {
         try {
             setLoading(true);
-            const response = await fetch("http://localhost:5000/api/activity");
+            const response = await fetch(apiOrigin + "/api/activity");
             const data = await response.json();
             setLogs(data.content || "");
         } catch (error) {

@@ -1,20 +1,29 @@
 import express from "express";
 import cors from "cors";
+import { randomUUID } from "node:crypto";
 import os from "node:os";
 import fs from "fs";
 import path from "path";
 import { fileURLToPath } from "url";
 
 const app = express();
-const PORT = 5000;
+const PORT = Number(process.env.PORT || 5000);
 
 // ES module __dirname
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
-// This lab has no multi-user authorization. Only serve it on the local machine.
+// Production trusts only a local reverse proxy that authenticates the operator.
+const production = process.env.NODE_ENV === "production";
+const operatorKey = process.env.OPERATOR_KEY;
+const siteOrigin = process.env.SITE_ORIGIN;
+if (production && (!operatorKey || !/^[A-Za-z0-9_-]{32,}$/.test(operatorKey) ||
+    !siteOrigin?.startsWith("https://") || new URL(siteOrigin).origin !== siteOrigin ||
+    !process.env.HOTEL_DATA_DIR?.trim())) {
+  throw new Error("Configure OPERATOR_KEY, HTTPS SITE_ORIGIN and HOTEL_DATA_DIR before startup.");
+}
 app.disable("x-powered-by");
-const allowedOrigins = new Set(
+const allowedOrigins = new Set(production ? [siteOrigin] :
   [3000, 4173, 5173, 5500, 8000, 8080].flatMap(port =>
     ["localhost", "127.0.0.1"].map(host => 'http://' + host + ':' + port))
 );
@@ -22,9 +31,13 @@ app.use((req, res, next) => {
   res.set("Cache-Control", "no-store");
   res.set("X-Content-Type-Options", "nosniff");
   const origin = req.get("origin");
+  if (production && (req.get("x-operator-key") !== operatorKey ||
+      (!["GET", "HEAD"].includes(req.method) && origin !== siteOrigin))) {
+    return res.status(403).json({ message: "Operator access required." });
+  }
   if (!["localhost", "127.0.0.1"].includes(req.hostname) ||
       (origin && !allowedOrigins.has(origin))) {
-    return res.status(403).json({ message: "Use the local development server." });
+    return res.status(403).json({ message: "Invalid host or origin." });
   }
   if (["POST", "PUT", "PATCH"].includes(req.method) && !req.is("application/json")) {
     return res.status(415).json({ message: "Send a JSON request." });
@@ -49,6 +62,13 @@ app.use((req, res, next) => {
     const allowed = req.path.startsWith("/api/customers")
       ? ["id", "name", "room", "email", "phone", "checkin", "gender", "address"]
       : ["customer", "room", "amount", "status"];
+    if (req.path.startsWith("/api/payments") && req.method === "POST" &&
+        (!body.customer || !body.room || !body.amount || !["Paid", "Pending"].includes(body.status))) {
+      return res.status(400).json({ message: "Complete all payment fields." });
+    }
+    if (body.status !== undefined && !["Paid", "Pending"].includes(body.status)) {
+      return res.status(400).json({ message: "Choose Paid or Pending." });
+    }
     req.body = Object.fromEntries(Object.entries(body).filter(([key]) => allowed.includes(key)));
     if (body.amount !== undefined && (!["string", "number"].includes(typeof body.amount) ||
         !Number.isFinite(Number(body.amount)) || Number(body.amount) <= 0)) {
@@ -103,10 +123,13 @@ const readJSON = (file) => {
 
 const writeJSON = (file, data) => {
 
-    fs.writeFileSync(
-        file,
-        JSON.stringify(data, null, 2)
-    );
+    const temporary = file + "." + randomUUID() + ".tmp";
+    try {
+        fs.writeFileSync(temporary, JSON.stringify(data, null, 2), { flag: "wx", mode: 0o600, flush: true });
+        fs.renameSync(temporary, file);
+    } finally {
+        fs.rmSync(temporary, { force: true });
+    }
 
 };
 
@@ -151,7 +174,7 @@ app.get("/api/customers", (req, res) => {
 
     } catch (error) {
 
-        console.error(error);
+        console.error("Record operation failed.");
 
         res.status(500).json({
             message: "Error reading customers"
@@ -174,6 +197,9 @@ app.post("/api/customers", (req, res) => {
         const { id, name, email, room, checkin, gender, phone, address } = req.body;
         const customer = { id, name, email, room, checkin, gender, phone, address };
 
+        if (!id || !name || customers.some(row => row.id === id)) {
+            return res.status(400).json({ message: "A unique customer ID and name are required." });
+        }
         customers.push(customer);
 
         writeJSON(
@@ -190,7 +216,7 @@ app.post("/api/customers", (req, res) => {
 
     } catch (error) {
 
-        console.error(error);
+        console.error("Record operation failed.");
 
         res.status(500).json({
             message: "Error saving customer"
@@ -243,7 +269,7 @@ app.put("/api/customers/:id", (req, res) => {
 
     } catch (error) {
 
-        console.error(error);
+        console.error("Record operation failed.");
 
         res.status(500).json({
             message: "Error updating customer"
@@ -282,7 +308,7 @@ app.delete("/api/customers/:id", (req, res) => {
 
     } catch (error) {
 
-        console.error(error);
+        console.error("Record operation failed.");
 
         res.status(500).json({
             message: "Error deleting customer"
@@ -329,7 +355,7 @@ app.post("/api/payments", (req, res) => {
             readJSON(paymentsFile);
 
         const payment = {
-            id: Date.now().toString(),
+            id: randomUUID(),
             ...req.body
         };
 

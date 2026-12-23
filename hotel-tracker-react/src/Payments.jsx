@@ -1,3 +1,4 @@
+const apiOrigin = import.meta.env.PROD ? "" : "http://127.0.0.1:5000";
 import { useEffect, useState } from "react";
 
 function Payments() {
@@ -23,7 +24,7 @@ function Payments() {
     const loadPayments = async () => {
         setLoadState("loading");
         try {
-            const response = await fetch("http://localhost:5000/api/payments");
+            const response = await fetch(apiOrigin + "/api/payments");
             const data = await response.json();
             if (!response.ok || !Array.isArray(data)) throw new Error("Invalid records");
             setPayments(data);
@@ -74,8 +75,8 @@ function Payments() {
 
         try {
             const url = editingId
-                ? `http://localhost:5000/api/payments/${editingId}`
-                : "http://localhost:5000/api/payments";
+                ? `${apiOrigin}/api/payments/${editingId}`
+                : apiOrigin + "/api/payments";
 
             const method = editingId ? "PUT" : "POST";
 
@@ -129,7 +130,7 @@ function Payments() {
 
         try {
             const response = await fetch(
-                `http://localhost:5000/api/payments/${id}`,
+                `${apiOrigin}/api/payments/${id}`,
                 {
                     method: "DELETE"
                 }
