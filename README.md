@@ -1,25 +1,43 @@
-# Hotel tracker
+# Hotel tracker · Lab 7 · File storage
 
-From `hotel-tracker-react` install dependencies with `npm ci`. Start the API with `node server/server.js` and the frontend with `npm run dev`.
+**Can a small reception desk keep a ledger without a database service?** A single operator can register sample guests, review payments and inspect a minimal activity log. This lab explores the move from browser state to a file-backed API.
 
-## Storage
+<a href="docs/review/desktop.webp"><img width="75%" src="docs/review/desktop.webp" alt="Payment records and status totals on the hotel desk"></a> <a href="docs/review/mobile.webp"><img width="22%" src="docs/review/mobile.webp" alt="Payment records and status totals on the hotel desk on a phone"></a>
 
-The demo starts with an empty set of records on each API launch. It writes data outside the web root in a temporary directory. For a trusted local installation set `HOTEL_DATA_DIR` to a private directory outside the checkout. Activity entries record the action without customer names or payment amounts.
+*Fictional payment records in a local browser demo · [Desktop](docs/review/desktop.webp) · [Mobile](docs/review/mobile.webp)*
 
-## Local development boundary
+## How it works
 
-This is a single-user demo. Use synthetic data. The API binds to 127.0.0.1, limits request sizes, rejects unrecognized origins and disables response caching. Use a local development server on port 3000, 4173, 5173, 5500, 8000 or 8080. Use the included frontend dev server.
+React and Vite call an Express process. It validates records, assigns identifiers and writes customer and payment JSON outside the web root. Activity entries omit guest names and amounts.
 
-Do not expose this API through a public tunnel. An origin check does not authenticate users. Keep credentials in an untracked environment file.
+**Collected revenue** includes Paid rows only. **Pending** is the outstanding balance. **Billed** is the sum of the two. This project records payments and does not process money.
 
-## Interface notes
+## Run locally
 
-The ledger uses aggregate values from the displayed transactions. Pending payments are excluded from collected revenue. The interface uses original CSS and no new third-party artwork.
+Use Node.js 24 with npm. In the first terminal run the following from the repository root.
 
-## Private operator mode
+```sh
+cd hotel-tracker-react
+npm ci
+node server/server.js
+```
 
-This project is for one trusted operator. Local development is loopback-only and uses demo data. Never expose development servers to the network.
+In a second terminal, enter `hotel-tracker-react` and run `npm run dev`. Open the Vite URL on port 5173. The default API uses a fresh temporary directory outside the site each time it starts. Use `HOTEL_DATA_DIR` only for a deliberately persistent installation.
 
-For a private installation use Node 24 and set NODE_ENV=production, SITE_ORIGIN (exact HTTPS origin without a trailing slash), HOTEL_DATA_DIR (dedicated storage) and OPERATOR_KEY (at least 32 random URL-safe characters) at runtime on the backend. Keep secrets out of client builds, source control, logs and screenshots.
+## Try it and verify
 
-Require authentication at an HTTPS reverse proxy on the same host for every page and API. Replace any incoming X-Operator-Key with the server-side key after authenticating, send Host 127.0.0.1 to Express and preserve Origin. Disable caching and keep the backend on loopback. Serve hotel-tracker-react/dist and forward /api to Express. Use only a fresh private data directory and one process. Back up existing data before any migration. Verify denied and authorized access before loading records. This is a record tracker, not a payment processor.
+1. Register a fictional guest and add one paid and one pending payment.
+2. Filter payment records and check the totals. Delete a test entry and open the activity log.
+3. Verify the log reports the action without the guest’s name or amount. A development restart opens a fresh demo unless you explicitly set a persistent folder.
+
+Run `npm run build` in hotel-tracker-react for the production bundle.
+
+## Access and recovery
+
+Use synthetic data on loopback. Development access is unauthenticated. The private HTTPS configuration supports a single trusted operator. Keep guest files outside the site. Follow the [operations guide](OPERATIONS.md) for HTTPS, secret separation, encrypted archives, restore drills and an optional backup timer. Run `python ops/test_backup.py` after installing the recovery dependencies. No live service or backup schedule is enabled by this repository.
+
+**Next step** · Move to a transactional store before allowing concurrent writers.
+
+### Media and license
+
+The screenshots show this project running locally. Dependencies retain their own licenses. No standalone project license is included. Ask the author before redistribution.

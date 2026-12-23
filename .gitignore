@@ -10,3 +10,15 @@ node_modules/
 *.key
 dist/
 .next/
+*.enc
+*.pfx
+*.p12
+*.dump
+*.bak
+__pycache__/
+.venv/
+ops/private/
+
+# Exclude accidental local runtime files
+customers.json
+payments.json
